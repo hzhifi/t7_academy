@@ -1,3 +1,11 @@
+import os
+import sys
+import json
+import sqlite3
+import webbrowser
+from threading import Timer
+from flask import Flask, render_template, request, jsonify, send_file
+from werkzeug.security import generate_password_hash, check_password_hash
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = os.path.dirname(sys.executable)
@@ -252,7 +260,8 @@ def backup_db():
 def open_browser():
     webbrowser.open_new("http://127.0.0.1:8785")
 
+init_db()
+
 if __name__ == '__main__':
-    init_db()
-    Timer(1.0, open_browser).start()
-    app.run(host='0.0.0.0', port=8785, debug=False)
+    port = int(os.environ.get('PORT', 8785))
+    app.run(host='0.0.0.0', port=port, debug=False)
