@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أكاديمية T7 لكرة القدم - نظام التسجيل والإدارة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        navyDeep: '#0B192C',
+                        navyPrimary: '#001A72',
+                        navyDark: '#001252',
+                        navyAccent: '#1D4ED8',
+                        slateSoft: '#F8FAFC',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+            color: #0B192C;
+        }
+
+        /* Custom Scrollbar */
+        .contract-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .contract-scroll::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 6px;
+        }
+        .contract-scroll::-webkit-scrollbar-thumb {
+            background: #001A72;
+            border-radius: 6px;
+        }
+
+        /* Signature Canvas */
+        #signatureCanvas {
+            touch-action: none;
+            cursor: crosshair;
+            background-color: #ffffff;
+        }
+
+        /* Toast Animation */
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+
+        /* Print Styles for Official A4 Contract */
+        @media print {
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #printModal {
+                position: static !important;
+                display: block !important;
+                background: transparent !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            #printModalContent {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #printableContract {
+                padding: 16px 22px !important;
+                border: 2px solid #001A72 !important;
+                border-radius: 10px !important;
+                page-break-inside: avoid;
+            }
+            @page {
+                size: A4;
+                margin: 10mm;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="fixed bottom-5 left-5 z-[100] flex flex-col gap-2 no-print max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Header & Navigation -->
+    <header class="bg-gradient-to-l from-navyPrimary via-navyDark to-navyDeep text-white shadow-lg sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row items-center justify-between py-3.5 gap-3">
+                <!-- Logo & Academy Name (Dynamic) -->
+                <div class="flex items-center justify-between w-full lg:w-auto gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center shadow-inner shrink-0">
+                            <span class="font-black text-xl tracking-tight text-white">T7</span>
+                        </div>
+                        <div>
+                            <h1 id="headerAcademyName" class="text-lg sm:text-xl font-extrabold leading-tight flex items-center gap-2">
+                                أكاديمية T7 لكرة القدم
+                                <i class="fa-solid fa-futbol text-sky-300 text-base"></i>
+                            </h1>
+                            <p id="headerAcademySubtitle" class="text-xs text-slate-300">نظام تسجيل اللاعبين وإدارة العقود الإلكترونية</p>
+                        </div>
+                    </div>
+
+                    <!-- User Status (Mobile Quick Action) -->
+                    <div class="lg:hidden flex items-center gap-2">
+                        <button id="mobileLoginBtn" onclick="openAuthModal()"
+                            class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold border border-white/20 transition">
+                            <i class="fa-solid fa-right-to-bracket ml-1"></i> دخول الإدارة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex flex-wrap items-center justify-center bg-white/10 p-1 rounded-xl border border-white/15 w-full lg:w-auto gap-1">
+                    <!-- Public Registration Tab (Always Visible) -->
+                    <button id="tabBtnRegister" onclick="switchTab('register')"
+                        class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 bg-white text-navyPrimary shadow">
+                        <i class="fa-solid fa-user-plus"></i>
+                        تسجيل لاعب
+                    </button>
+
+                    <!-- Staff & Admin Tab: Players -->
+                    <button id="tabBtnPlayers" onclick="switchTab('players')"
+                        class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 text-white hover:bg-white/10">
+                        <i class="fa-solid fa-users"></i>
+                        المسجلين
+                        <span id="playersCountBadge" class="bg-sky-500 text-white text-[11px] px-2 py-0.5 rounded-full">0</span>
+                    </button>
+
+                    <!-- Admin Only Tab: Settings & Contract Editor -->
+                    <button id="tabBtnSettings" onclick="switchTab('settings')"
+                        class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 text-white hover:bg-white/10">
+                        <i class="fa-solid fa-sliders"></i>
+                        إعدادات الأكاديمية
+                    </button>
+
+                    <!-- Admin Only Tab: Users & Roles -->
+                    <button id="tabBtnUsers" onclick="switchTab('users')"
+                        class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 text-white hover:bg-white/10">
+                        <i class="fa-solid fa-user-shield"></i>
+                        المستخدمون
+                    </button>
+
+                    <!-- Admin Only: Database Backup -->
+                    <a id="tabBtnBackup" href="/api/backup"
+                        class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 text-sky-200 hover:bg-white/10">
+                        <i class="fa-solid fa-database"></i>
+                        نسخة احتياطية DB
+                    </a>
+                </nav>
+
+                <!-- Desktop Auth Controls -->
+                <div class="hidden lg:flex items-center gap-3">
+                    <div id="loggedOutControls">
+                        <button onclick="openAuthModal()"
+                            class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs transition flex items-center gap-2">
+                            <i class="fa-solid fa-right-to-bracket"></i>
+                            دخول الموظفين / الأدمن
+                        </button>
+                    </div>
+                    <div id="loggedInControls" class="hidden flex items-center gap-2.5 bg-white/10 border border-white/20 rounded-xl px-3 py-1.5">
+                        <div class="text-right">
+                            <p id="currentUserName" class="text-xs font-bold leading-tight text-white">-</p>
+                            <span id="currentUserRoleBadge" class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30">موظف</span>
+                        </div>
+                        <button onclick="handleLogout()" title="تسجيل الخروج"
+                            class="w-8 h-8 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white flex items-center justify-center transition text-xs">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 no-print">
+
+        <!-- ===================================================== -->
+        <!-- TAB 1: PUBLIC REGISTRATION FORM                       -->
+        <!-- ===================================================== -->
+        <section id="sectionRegister" class="space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <!-- Dynamic Form Banner -->
+                <div class="bg-gradient-to-l from-navyPrimary to-navyDeep px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 id="formWelcomeTitle" class="text-xl font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-file-signature text-sky-300"></i>
+                            التسجيل في أكاديمية T7
+                        </h2>
+                        <p id="formWelcomeSubtitle" class="text-sm text-slate-200 mt-1">
+                            يرجى تعبئة جميع الحقول المطلوبة بدقة ومراجعة عقد الاشتراك قبل الحفظ.
+                        </p>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1.5 rounded-full text-xs font-semibold w-fit">
+                        <span class="text-rose-300 font-bold text-sm">*</span> تشير إلى أن الحقل مطلوب
+                    </span>
+                </div>
+
+                <form id="registrationForm" class="p-5 sm:p-8 space-y-8" novalidate>
+
+                    <!-- Section A: Guardian Details -->
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-2 border-b-2 border-slate-200 pb-2">
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 text-navyPrimary flex items-center justify-center">
+                                <i class="fa-solid fa-user-shield"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-navyPrimary">أولاً: بيانات ولي الأمر</h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <div>
+                                <label for="guardianName" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    اسم ولي أمر اللاعب <span class="text-rose-600">*</span>
+                                </label>
+                                <input type="text" id="guardianName" required placeholder="الاسم الكامل لولي الأمر"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white">
+                            </div>
+
+                            <div>
+                                <label for="guardianPhone" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    رقم جوال ولي أمر اللاعب <span class="text-rose-600">*</span>
+                                </label>
+                                <input type="tel" id="guardianPhone" required placeholder="05xxxxxxxx" maxlength="10" dir="ltr"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white text-right">
+                            </div>
+
+                            <div>
+                                <label for="guardianId" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    رقم الهوية الوطنية لولي أمر اللاعب <span class="text-rose-600">*</span>
+                                </label>
+                                <input type="text" id="guardianId" required placeholder="10 أرقام" maxlength="10" inputmode="numeric" dir="ltr"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white text-right">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section B: Player Details -->
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-2 border-b-2 border-slate-200 pb-2">
+                            <div class="w-8 h-8 rounded-lg bg-slate-100 text-navyPrimary flex items-center justify-center">
+                                <i class="fa-solid fa-person-running"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-navyPrimary">ثانياً: بيانات اللاعب</h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                            <div class="lg:col-span-2">
+                                <label for="playerName" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    الاسم الرباعي للاعب <span class="text-rose-600">*</span>
+                                </label>
+                                <input type="text" id="playerName" required placeholder="الأول الثاني الثالث الرابع"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white">
+                            </div>
+
+                            <div>
+                                <label for="playerPhone" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    رقم جوال اللاعب <span class="text-rose-600">*</span>
+                                </label>
+                                <input type="tel" id="playerPhone" required placeholder="05xxxxxxxx" maxlength="10" dir="ltr"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white text-right">
+                            </div>
+
+                            <div>
+                                <label for="playerId" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    رقم الهوية الوطنية للاعب <span class="text-rose-600">*</span>
+                                </label>
+                                <input type="text" id="playerId" required placeholder="10 أرقام" maxlength="10" inputmode="numeric" dir="ltr"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white text-right">
+                            </div>
+
+                            <div>
+                                <label for="playerResidence" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    السكن <span class="text-rose-600">*</span>
+                                </label>
+                                <input type="text" id="playerResidence" required placeholder="المدينة / الحي"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white">
+                            </div>
+
+                            <div>
+                                <label for="playerDob" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    تاريخ الميلاد <span class="text-rose-600">*</span>
+                                </label>
+                                <input type="date" id="playerDob" required
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white">
+                            </div>
+
+                            <div>
+                                <label for="registrationDate" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    التاريخ (تاريخ التسجيل)
+                                </label>
+                                <input type="date" id="registrationDate"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white">
+                            </div>
+
+                            <div>
+                                <label for="playerAge" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    العمر <span class="text-rose-600">*</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="number" id="playerAge" required min="4" max="50" placeholder="يُحسب تلقائياً"
+                                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white">
+                                    <span class="absolute left-3 top-2.5 text-sm text-slate-400">سنة</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="playerHeight" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                    الطول بالسنتيمتر <span class="text-rose-600">*</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="number" id="playerHeight" required min="80" max="230" placeholder="مثال: 165"
+                                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none transition bg-slate-50 focus:bg-white">
+                                    <span class="absolute left-3 top-2.5 text-sm text-slate-400">سم</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section C: Dynamic Contract -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between flex-wrap gap-2 border-b-2 border-slate-200 pb-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-blue-50 text-navyPrimary flex items-center justify-center">
+                                    <i class="fa-solid fa-file-contract"></i>
+                                </div>
+                                <h3 class="text-lg font-bold text-navyPrimary">عقد اللاعب <span class="text-rose-600">*</span> يوقع من قبل ولي أمر اللاعب <span class="text-rose-600">*</span></h3>
+                            </div>
+                        </div>
+
+                        <!-- Scrollable Dynamic Contract Box -->
+                        <div id="publicContractContainer" class="contract-scroll max-h-80 overflow-y-auto bg-slate-50 border-2 border-slate-300 rounded-2xl p-5 sm:p-6 text-slate-800 leading-relaxed shadow-inner space-y-4 text-sm sm:text-base">
+                            <div class="text-center text-slate-400 py-8">جاري تحميل بنود العقد...</div>
+                        </div>
+
+                        <!-- Agreement Radio Group -->
+                        <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-4 sm:p-5">
+                            <p class="font-bold text-slate-800 mb-3">
+                                الإقرار والموافقة على بنود العقد <span class="text-rose-600">*</span>
+                            </p>
+                            <div class="flex flex-wrap gap-4">
+                                <label class="flex items-center gap-3 px-5 py-3 bg-white border-2 border-slate-200 rounded-xl cursor-pointer hover:border-navyPrimary transition has-[:checked]:border-navyPrimary has-[:checked]:bg-blue-50">
+                                    <input type="radio" name="contractAgreement" value="موافق" required class="w-5 h-5 accent-navyPrimary">
+                                    <span class="font-bold text-navyPrimary">موافق</span>
+                                </label>
+                                <label class="flex items-center gap-3 px-5 py-3 bg-white border-2 border-slate-200 rounded-xl cursor-pointer hover:border-rose-500 transition has-[:checked]:border-rose-500 has-[:checked]:bg-rose-50">
+                                    <input type="radio" name="contractAgreement" value="غير موافق" required class="w-5 h-5 accent-rose-600">
+                                    <span class="font-bold text-rose-700">غير موافق</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Signature & Official Stamp -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+                            <!-- Signature Canvas -->
+                            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col">
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                        <i class="fa-solid fa-signature text-navyPrimary"></i>
+                                        توقيع ولي الأمر
+                                    </label>
+                                    <button type="button" onclick="clearSignature()"
+                                        class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1 rounded-lg transition">
+                                        <i class="fa-solid fa-eraser ml-1"></i> مسح التوقيع
+                                    </button>
+                                </div>
+                                <div class="border-2 border-dashed border-slate-300 rounded-xl overflow-hidden bg-slate-50 flex-1">
+                                    <canvas id="signatureCanvas" class="w-full h-44 block"></canvas>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-2">ارسم التوقيع باستخدام الماوس أو اللمس داخل المربع أعلاه.</p>
+                            </div>
+
+                            <!-- Official Stamp Display -->
+                            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                        <i class="fa-solid fa-stamp text-navyPrimary"></i>
+                                        الختم الرسمي للأكاديمية
+                                    </span>
+                                    <span class="text-[11px] font-semibold text-slate-400">يُدار من قبل الأدمن</span>
+                                </div>
+
+                                <div class="flex-1 min-h-[176px] border-2 border-dashed border-slate-300 bg-slate-50 rounded-xl flex flex-col items-center justify-center p-3 text-center">
+                                    <div id="publicStampPlaceholder" class="flex flex-col items-center justify-center gap-2 text-slate-400">
+                                        <i class="fa-solid fa-stamp text-3xl opacity-40"></i>
+                                        <p class="text-xs font-semibold">لم يتم رفع ختم رسمي بعد من قبل إدارة الأكاديمية</p>
+                                    </div>
+                                    <img id="publicStampImg" src="" alt="الختم الرسمي للأكاديمية"
+                                        class="hidden max-h-40 w-auto object-contain">
+                                </div>
+                                <p class="text-xs text-slate-500 mt-2">يُعرض الختم المعتمد كما هو تماماً بدون أي تعديل أو قص.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Error Message Box -->
+                    <div id="formErrorBox" class="hidden bg-rose-50 border border-rose-300 text-rose-700 px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation text-lg"></i>
+                        <span id="formErrorText">يرجى تعبئة جميع الحقول المطلوبة.</span>
+                    </div>
+
+                    <!-- Submit Buttons -->
+                    <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                        <button type="reset" onclick="resetFormExtras()"
+                            class="w-full sm:w-auto px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-100 transition">
+                            <i class="fa-solid fa-rotate-right ml-1.5"></i> مسح النموذج
+                        </button>
+                        <button type="submit" id="submitRegBtn"
+                            class="w-full sm:w-auto px-8 py-3 rounded-xl bg-gradient-to-l from-navyPrimary to-navyAccent hover:from-navyDark hover:to-navyPrimary text-white font-bold shadow-lg shadow-navyPrimary/20 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            حفظ وتسجيل اللاعب
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 2: REGISTERED PLAYERS (STAFF & ADMIN)             -->
+        <!-- ===================================================== -->
+        <section id="sectionPlayers" class="hidden space-y-6">
+            <!-- Summary Stat Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-semibold text-slate-500">إجمالي المسجلين</p>
+                        <h3 id="statTotal" class="text-2xl sm:text-3xl font-black text-navyPrimary mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-blue-50 text-navyPrimary flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-semibold text-slate-500">الموافقون على العقد</p>
+                        <h3 id="statAgreed" class="text-2xl sm:text-3xl font-black text-blue-600 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-semibold text-slate-500">غير الموافقين</p>
+                        <h3 id="statDisagreed" class="text-2xl sm:text-3xl font-black text-rose-600 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-semibold text-slate-500">تسجيلات اليوم</p>
+                        <h3 id="statToday" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search, Filter & Export Toolbar -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                <div class="flex flex-col sm:flex-row gap-3 flex-1">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-3 text-slate-400"></i>
+                        <input type="text" id="searchInput" oninput="renderPlayersTable()"
+                            placeholder="ابحث باسم اللاعب، ولي الأمر، رقم الجوال، أو الهوية..."
+                            class="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none text-sm bg-slate-50 focus:bg-white">
+                    </div>
+
+                    <select id="statusFilter" onchange="renderPlayersTable()"
+                        class="px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navyPrimary focus:ring-2 focus:ring-navyPrimary/20 outline-none text-sm font-semibold bg-slate-50 focus:bg-white">
+                        <option value="all">الكل</option>
+                        <option value="موافق">موافق</option>
+                        <option value="غير موافق">غير موافق</option>
+                    </select>
+                </div>
+
+                <button onclick="exportToCSV()"
+                    class="px-5 py-2.5 rounded-xl bg-navyPrimary hover:bg-navyDark text-white font-bold text-sm shadow transition flex items-center justify-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-file-excel text-sky-300"></i>
+                    تصدير إلى Excel (CSV)
+                </button>
+            </div>
+
+            <!-- Responsive Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="bg-navyPrimary text-white text-xs sm:text-sm">
+                                <th class="py-3.5 px-4 font-bold whitespace-nowrap">#</th>
+                                <th class="py-3.5 px-4 font-bold whitespace-nowrap">الاسم الرباعي للاعب</th>
+                                <th class="py-3.5 px-4 font-bold whitespace-nowrap">ولي الأمر</th>
+                                <th class="py-3.5 px-4 font-bold whitespace-nowrap">جوال ولي الأمر</th>
+                                <th class="py-3.5 px-4 font-bold whitespace-nowrap">العمر</th>
+                                <th class="py-3.5 px-4 font-bold whitespace-nowrap">الطول</th>
+                                <th class="py-3.5 px-4 font-bold whitespace-nowrap">السكن</th>
+                                <th class="py-3.5 px-4 font-bold whitespace-nowrap">حالة العقد</th>
+                                <th class="py-3.5 px-4 font-bold whitespace-nowrap">تاريخ التسجيل</th>
+                                <th class="py-3.5 px-4 font-bold text-center whitespace-nowrap">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="playersTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <div id="emptyState" class="hidden py-14 text-center text-slate-500">
+                    <i class="fa-regular fa-folder-open text-5xl text-slate-300 mb-3"></i>
+                    <p class="font-bold text-base">لا يوجد لاعبين مسجلين حتى الآن</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 3: ACADEMY SETTINGS & CONTENT EDITOR (ADMIN ONLY) -->
+        <!-- ===================================================== -->
+        <section id="sectionSettings" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-l from-navyPrimary to-navyDeep px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-sky-300"></i>
+                            إعدادات الأكاديمية وتعديل المحتوى
+                        </h2>
+                        <p class="text-sm text-slate-200 mt-1">أي تعديل تحفظه هنا سيظهر فوراً في نموذج التسجيل العام وجميع العقود المطبوعة.</p>
+                    </div>
+                    <span class="bg-amber-400/20 text-amber-200 border border-amber-300/30 px-3 py-1 rounded-full text-xs font-bold w-fit">
+                        صلاحية الأدمن فقط
+                    </span>
+                </div>
+
+                <div class="p-5 sm:p-8 space-y-8">
+                    <!-- General Identity & Fees -->
+                    <div class="space-y-4">
+                        <h3 class="text-lg font-bold text-navyPrimary border-b pb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-building text-sky-600"></i> الهوية العامة والرسوم وتواريخ العقد
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">اسم الأكاديمية</label>
+                                <input type="text" id="cfgAcademyName" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">العنوان الفرعي</label>
+                                <input type="text" id="cfgAcademySubtitle" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">عنوان نموذج التسجيل</label>
+                                <input type="text" id="cfgWelcomeTitle" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">رسالة الترحيب الفرعية</label>
+                                <input type="text" id="cfgWelcomeSubtitle" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">عنوان العقد</label>
+                                <input type="text" id="cfgContractTitle" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">الموسم الرياضي (يظهر في الطباعة)</label>
+                                <input type="text" id="cfgSeason" placeholder="مثال: 2027م" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">رسوم الاشتراك للمرة الأولى (ريال)</label>
+                                <input type="number" id="cfgFirstFee" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">رسوم التجديد الشهري (ريال)</label>
+                                <input type="number" id="cfgMonthlyFee" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">تاريخ بداية العقد</label>
+                                <input type="text" id="cfgContractStart" placeholder="01/01/2027م" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">تاريخ نهاية العقد</label>
+                                <input type="text" id="cfgContractEnd" placeholder="31/12/2027م" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Official Stamp Management (Admin Only) -->
+                    <div class="space-y-4">
+                        <h3 class="text-lg font-bold text-navyPrimary border-b pb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-stamp text-sky-600"></i> إدارة الختم الرسمي للأكاديمية
+                        </h3>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col md:flex-row items-center gap-6">
+                            <div class="w-48 h-40 border-2 border-dashed border-slate-300 bg-white rounded-xl flex items-center justify-center p-2 shrink-0">
+                                <div id="adminStampPlaceholder" class="text-center text-slate-400 text-xs">
+                                    <i class="fa-solid fa-image text-2xl mb-1 block"></i>
+                                    لا يوجد ختم مرفوع
+                                </div>
+                                <img id="adminStampPreview" src="" alt="الختم الرسمي" class="hidden max-h-36 max-w-full object-contain">
+                            </div>
+                            <div class="space-y-3 flex-1 text-center md:text-right">
+                                <p class="text-sm font-bold text-slate-800">ارفع صورة الختم الرسمي (PNG أو JPG)</p>
+                                <p class="text-xs text-slate-500">يتم حفظ الصورة في قاعدة البيانات المحلية مع الحفاظ التام على شكلها الأصلي بدون أي فلاتر لونية أو قص دائري أو تدوير.</p>
+                                <div class="flex flex-wrap justify-center md:justify-start gap-2">
+                                    <label for="adminStampInput" class="cursor-pointer px-4 py-2 rounded-xl bg-navyPrimary hover:bg-navyDark text-white text-xs font-bold transition flex items-center gap-2">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i> رفع / استبدال الختم
+                                    </label>
+                                    <input type="file" id="adminStampInput" accept="image/png, image/jpeg, image/jpg" class="hidden" onchange="handleAdminStampUpload(event)">
+                                    <button type="button" id="adminRemoveStampBtn" onclick="removeAdminStamp()"
+                                        class="hidden px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                                        <i class="fa-solid fa-trash-can ml-1"></i> حذف الختم
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Contract Clauses Editor -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between border-b pb-2">
+                            <h3 class="text-lg font-bold text-navyPrimary flex items-center gap-2">
+                                <i class="fa-solid fa-file-pen text-sky-600"></i> تحرير مواد العقد
+                            </h3>
+                            <button type="button" onclick="addNewClause()"
+                                class="px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-navyPrimary text-navyPrimary hover:text-white border border-blue-200 text-xs font-bold transition">
+                                <i class="fa-solid fa-plus ml-1"></i> إضافة مادة جديدة
+                            </button>
+                        </div>
+
+                        <div id="clausesEditorContainer" class="space-y-4"></div>
+                    </div>
+
+                    <!-- Save Button -->
+                    <div class="flex justify-end pt-4 border-t border-slate-200">
+                        <button type="button" onclick="saveAcademySettings()" id="saveSettingsBtn"
+                            class="px-8 py-3 rounded-xl bg-gradient-to-l from-navyPrimary to-navyAccent hover:from-navyDark hover:to-navyPrimary text-white font-bold shadow-lg shadow-navyPrimary/20 transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            حفظ ونشر جميع الإعدادات
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 4: USERS & ROLES MANAGEMENT (ADMIN ONLY)          -->
+        <!-- ===================================================== -->
+        <section id="sectionUsers" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-l from-navyPrimary to-navyDeep px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-user-shield text-sky-300"></i>
+                            إدارة المستخدمين والصلاحيات
+                        </h2>
+                        <p class="text-sm text-slate-200 mt-1">يمكنك إضافة موظفين جدد برقم هوية/اسم مستخدم وكلمة مرور وتعديل بياناتهم وصلاحياتهم بين (أدمن / موظف) أو حذفهم.</p>
+                    </div>
+                </div>
+
+                <!-- Add New User Form (Admin Only) -->
+                <form id="addUserForm" class="p-5 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل</label>
+                        <input type="text" id="newUserName" required placeholder="مثال: أحمد محمد"
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-navyPrimary">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهوية / اسم المستخدم</label>
+                        <input type="text" id="newUserUsername" required placeholder="رقم الهوية أو اسم المستخدم" dir="ltr" autocomplete="off"
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-navyPrimary text-right">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+                        <input type="text" id="newUserPassword" required placeholder="6 أحرف على الأقل" dir="ltr" autocomplete="new-password"
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-navyPrimary text-right">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الصلاحية</label>
+                        <select id="newUserRole" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold outline-none focus:border-navyPrimary">
+                            <option value="staff">موظف (اطلاع فقط)</option>
+                            <option value="admin">أدمن (كامل الصلاحيات)</option>
+                        </select>
+                    </div>
+                    <button type="submit"
+                        class="w-full py-2.5 px-4 rounded-xl bg-navyPrimary hover:bg-navyDark text-white font-bold text-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-user-plus"></i> إضافة مستخدم
+                    </button>
+                </form>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-navyPrimary text-xs sm:text-sm border-b border-slate-200">
+                                <th class="py-3.5 px-4 font-bold">الاسم</th>
+                                <th class="py-3.5 px-4 font-bold">رقم الهوية / اسم المستخدم</th>
+                                <th class="py-3.5 px-4 font-bold">الصلاحية الحالية</th>
+                                <th class="py-3.5 px-4 font-bold text-center">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================== -->
+    <!-- MODAL: AUTH (LOGIN)                                   -->
+    <!-- ===================================================== -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-gradient-to-l from-navyPrimary to-navyDeep text-white px-6 py-4 flex items-center justify-between">
+                <h3 id="authModalTitle" class="font-bold text-lg">تسجيل الدخول للإدارة</h3>
+                <button onclick="closeAuthModal()" class="text-white/80 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <form id="authForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">رقم الهوية / اسم المستخدم</label>
+                        <input type="text" id="authUsername" required placeholder="" autocomplete="off" dir="ltr"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary text-right">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">كلمة المرور</label>
+                        <input type="password" id="authPassword" required placeholder="••••••" autocomplete="current-password" dir="ltr"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary text-right">
+                    </div>
+
+                    <div id="authErrorMsg" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 p-3 rounded-xl"></div>
+
+                    <button type="submit" id="authSubmitBtn"
+                        class="w-full py-3 rounded-xl bg-navyPrimary hover:bg-navyDark text-white font-bold shadow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        تسجيل الدخول
+                    </button>
+                </form>
+
+                <p class="text-[11px] text-slate-500 text-center">
+                    يمكن للأدمن الدخول مباشرة برقم الهوية المعتمد وإضافة حسابات الموظفين من تبويب <strong>المستخدمون</strong>.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- MODAL: EDIT USER (ADMIN ONLY)                         -->
+    <!-- ===================================================== -->
+    <div id="editUserModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-gradient-to-l from-navyPrimary to-navyDeep text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen text-sky-300"></i>
+                    تعديل بيانات المستخدم
+                </h3>
+                <button type="button" onclick="closeEditUserModal()" class="text-white/80 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="editUserForm" class="p-6 space-y-4">
+                <input type="hidden" id="editUserId">
+
+                <div>
+                    <label for="editUserName" class="block text-sm font-bold text-slate-700 mb-1">الاسم الكامل</label>
+                    <input type="text" id="editUserName" required autocomplete="off"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary">
+                </div>
+
+                <div>
+                    <label for="editUserUsername" class="block text-sm font-bold text-slate-700 mb-1">رقم الهوية / اسم المستخدم</label>
+                    <input type="text" id="editUserUsername" required autocomplete="off" dir="ltr"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary text-right">
+                </div>
+
+                <div>
+                    <label for="editUserRole" class="block text-sm font-bold text-slate-700 mb-1">الصلاحية</label>
+                    <select id="editUserRole"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white font-bold outline-none focus:border-navyPrimary">
+                        <option value="staff">موظف (اطلاع فقط)</option>
+                        <option value="admin">أدمن (كامل الصلاحيات)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="editUserPassword" class="block text-sm font-bold text-slate-700 mb-1">كلمة المرور الجديدة (اتركها فارغة للإبقاء على الحالية)</label>
+                    <input type="password" id="editUserPassword" placeholder="" autocomplete="new-password" dir="ltr"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white outline-none focus:border-navyPrimary text-right">
+                </div>
+
+                <div id="editUserError" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 p-3 rounded-xl"></div>
+
+                <div class="flex justify-end gap-3 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="closeEditUserModal()"
+                        class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                        إلغاء
+                    </button>
+                    <button type="submit" id="editUserSaveBtn"
+                        class="px-6 py-2.5 rounded-xl bg-navyPrimary hover:bg-navyDark text-white font-bold text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        حفظ التعديلات
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- MODAL: EDIT PLAYER (ADMIN ONLY)                       -->
+    <!-- ===================================================== -->
+    <div id="editPlayerModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-navyPrimary text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg flex items-center gap-2"><i class="fa-solid fa-pen-to-square"></i> تعديل بيانات اللاعب</h3>
+                <button onclick="closeEditPlayerModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="editPlayerForm" class="p-6 overflow-y-auto space-y-4">
+                <input type="hidden" id="editPlayerDocId">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">اسم ولي الأمر</label>
+                        <input type="text" id="editGuardianName" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">جوال ولي الأمر</label>
+                        <input type="text" id="editGuardianPhone" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">هوية ولي الأمر</label>
+                        <input type="text" id="editGuardianId" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">الاسم الرباعي للاعب</label>
+                        <input type="text" id="editPlayerName" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">جوال اللاعب</label>
+                        <input type="text" id="editPlayerPhone" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">هوية اللاعب</label>
+                        <input type="text" id="editPlayerId" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">السكن</label>
+                        <input type="text" id="editResidence" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">الطول (سم)</label>
+                        <input type="number" id="editHeight" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">العمر</label>
+                        <input type="number" id="editAge" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">حالة الموافقة على العقد</label>
+                        <select id="editAgreement" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <option value="موافق">موافق</option>
+                            <option value="غير موافق">غير موافق</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-4 border-t">
+                    <button type="button" onclick="closeEditPlayerModal()" class="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">إلغاء</button>
+                    <button type="submit" class="px-6 py-2 rounded-xl bg-navyPrimary hover:bg-navyDark text-white font-bold text-sm">حفظ التعديلات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- MODAL: SUCCESS CONFIRMATION                           -->
+    <!-- ===================================================== -->
+    <div id="successModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-100 space-y-4">
+            <div class="w-16 h-16 rounded-full bg-blue-100 text-navyPrimary flex items-center justify-center text-3xl mx-auto">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-800">تم تسجيل اللاعب بنجاح!</h3>
+            <p class="text-sm text-slate-600">تم حفظ بيانات اللاعب والعقد في قاعدة البيانات الرسمية للأكاديمية.</p>
+            <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button id="modalPrintBtn"
+                    class="flex-1 px-4 py-2.5 rounded-xl bg-navyPrimary hover:bg-navyDark text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-print"></i> معاينة وطباعة العقد
+                </button>
+                <button onclick="closeSuccessModal()"
+                    class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                    إغلاق
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- MODAL: DELETE CONFIRMATION                            -->
+    <!-- ===================================================== -->
+    <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
+            <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-800">تأكيد الحذف</h3>
+            <p class="text-sm text-slate-600">هل أنت متأكد من حذف سجل اللاعب <span id="deletePlayerName" class="font-bold text-slate-800"></span>؟</p>
+            <div class="flex gap-3 pt-2">
+                <button id="confirmDeleteBtn" class="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">نعم، احذف</button>
+                <button onclick="closeDeleteModal()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- MODAL: PRINTABLE A4 CONTRACT                          -->
+    <!-- ===================================================== -->
+    <div id="printModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+        <div id="printModalContent" class="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4">
+            <div class="bg-navyDeep text-white px-5 py-3 flex items-center justify-between no-print">
+                <span class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-file-contract text-sky-300"></i>
+                    معاينة العقد الرسمي للطباعة (A4)
+                </span>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.print()"
+                        class="px-4 py-1.5 rounded-lg bg-navyAccent hover:bg-blue-700 text-white font-bold text-xs transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> طباعة الآن
+                    </button>
+                    <button onclick="closePrintModal()"
+                        class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+
+            <div id="printableContract" class="p-6 sm:p-8 text-slate-900 space-y-5">
+                <div class="flex items-center justify-between border-b-2 border-navyPrimary pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-14 h-14 rounded-xl bg-navyPrimary text-white flex items-center justify-center font-black text-2xl">
+                            T7
+                        </div>
+                        <div>
+                            <h2 id="printAcademyName" class="text-xl font-black text-navyPrimary">أكاديمية T7 لكرة القدم</h2>
+                            <p class="text-xs font-semibold text-slate-600">عقد اشتراك وتسجيل لاعب رسمي</p>
+                        </div>
+                    </div>
+                    <div class="text-left text-xs space-y-1 text-slate-600">
+                        <p><span class="font-bold text-slate-800">رقم التسجيل:</span> <span id="printRegId">-</span></p>
+                        <p><span class="font-bold text-slate-800">تاريخ التسجيل:</span> <span id="printRegDate">-</span></p>
+                        <p><span class="font-bold text-slate-800">الموسم الرياضي:</span> <span id="printSeason">2027م</span></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                    <div class="bg-slate-50 border border-slate-300 rounded-xl p-3 space-y-1.5">
+                        <h4 class="font-bold text-navyPrimary border-b border-slate-200 pb-1 mb-1">بيانات ولي الأمر</h4>
+                        <p><span class="font-semibold">الاسم:</span> <span id="printGuardianName"></span></p>
+                        <p><span class="font-semibold">رقم الجوال:</span> <span id="printGuardianPhone" dir="ltr"></span></p>
+                        <p><span class="font-semibold">رقم الهوية الوطنية:</span> <span id="printGuardianId" dir="ltr"></span></p>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-300 rounded-xl p-3 space-y-1.5">
+                        <h4 class="font-bold text-navyPrimary border-b border-slate-200 pb-1 mb-1">بيانات اللاعب</h4>
+                        <p><span class="font-semibold">الاسم الرباعي:</span> <span id="printPlayerName"></span></p>
+                        <p><span class="font-semibold">رقم الجوال:</span> <span id="printPlayerPhone" dir="ltr"></span></p>
+                        <p><span class="font-semibold">رقم الهوية الوطنية:</span> <span id="printPlayerId" dir="ltr"></span></p>
+                        <p><span class="font-semibold">السكن:</span> <span id="printResidence"></span> | <span class="font-semibold">الميلاد:</span> <span id="printDob"></span></p>
+                        <p><span class="font-semibold">العمر:</span> <span id="printAge"></span> سنة | <span class="font-semibold">الطول:</span> <span id="printHeight"></span> سم</p>
+                    </div>
+                </div>
+
+                <!-- Dynamic Contract Terms in Print -->
+                <div id="printContractBody" class="border border-slate-300 rounded-xl p-4 text-[11px] sm:text-xs leading-relaxed space-y-2"></div>
+
+                <!-- Agreement, Signature & Stamp Footer -->
+                <div class="grid grid-cols-3 gap-4 items-center pt-3 border-t border-slate-300 text-xs">
+                    <div class="text-center space-y-2">
+                        <p class="font-bold text-slate-800">حالة الموافقة على العقد</p>
+                        <div id="printStatusBadge" class="inline-block px-4 py-1 rounded-full font-bold text-xs"></div>
+                        <p class="font-bold text-slate-700 pt-2">توقيع ولي الأمر:</p>
+                        <div class="h-16 flex items-center justify-center border-b border-slate-400">
+                            <img id="printSignatureImg" src="" alt="توقيع ولي الأمر" class="max-h-14 object-contain hidden">
+                            <span id="printNoSignature" class="text-slate-400 text-[11px]">...........................</span>
+                        </div>
+                    </div>
+
+                    <div class="text-center text-[11px] text-slate-500">
+                        <p class="font-bold text-navyPrimary">تم التوثيق إلكترونياً</p>
+                        <p id="printFooterAcademyName">عبر نظام أكاديمية T7 لكرة القدم</p>
+                    </div>
+
+                    <div class="flex flex-col items-center justify-center">
+                        <p class="font-bold text-slate-800 mb-2">الختم الرسمي</p>
+                        <div class="w-32 h-28 flex items-center justify-center">
+                            <img id="printStampImg" src="" alt="الختم الرسمي" class="hidden max-h-28 max-w-full object-contain">
+                            <div id="printEmptyStamp" class="w-full h-24 border border-dashed border-slate-300 rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print space-y-1">
+        <p>© 2027 <span id="footerAcademyName">أكاديمية T7 لكرة القدم</span> — جميع الحقوق محفوظة.</p>
+        <p class="font-bold text-navyPrimary">إعداد وتطوير المهندس / حسن زحيفي</p>
+    </footer>
+
+    <!-- ===================================================== -->
+    <!-- FLASK + SQLITE APP LOGIC                              -->
+    <!-- ===================================================== -->
+    <script>
+        const DEFAULT_CONFIG = {
+            academyName: 'أكاديمية T7 لكرة القدم',
+            academySubtitle: 'نظام تسجيل اللاعبين وإدارة العقود الإلكترونية',
+            welcomeTitle: 'التسجيل في أكاديمية T7',
+            welcomeSubtitle: 'يرجى تعبئة جميع الحقول المطلوبة بدقة ومراجعة عقد الاشتراك قبل الحفظ.',
+            contractTitle: '⚽ عقد اشتراك لاعب في أكاديمية T7 لكرة القدم',
+            season: '2027م',
+            firstFee: '150',
+            monthlyFee: '100',
+            contractStart: '01/01/2027م',
+            contractEnd: '31/12/2027م',
+            stampDataUrl: '',
+            clauses: []
+        };
+
+        let academyConfig = structuredClone(DEFAULT_CONFIG);
+        let players = [];
+        let usersList = [];
+        let currentUserProfile = null;
+        let draftClauses = [];
+        let draftStampDataUrl = '';
+        let deleteTargetId = null;
+
+        const canvas = document.getElementById('signatureCanvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let hasSignature = false;
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-navyPrimary text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `toast-enter px-4 py-3 rounded-xl shadow-lg text-sm font-bold ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 4000);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function applyConfigToPublicUI() {
+            document.getElementById('headerAcademyName').childNodes[0].nodeValue = (academyConfig.academyName || 'أكاديمية T7 لكرة القدم') + ' ';
+            document.getElementById('headerAcademySubtitle').textContent = academyConfig.academySubtitle || '';
+            document.getElementById('formWelcomeTitle').innerHTML = `<i class="fa-solid fa-file-signature text-sky-300"></i> ${escapeHtml(academyConfig.welcomeTitle || '')}`;
+            document.getElementById('formWelcomeSubtitle').textContent = academyConfig.welcomeSubtitle || '';
+            document.getElementById('footerAcademyName').textContent = academyConfig.academyName || 'أكاديمية T7 لكرة القدم';
+            document.getElementById('printAcademyName').textContent = academyConfig.academyName || 'أكاديمية T7 لكرة القدم';
+            document.getElementById('printFooterAcademyName').textContent = `عبر نظام ${academyConfig.academyName || 'أكاديمية T7 لكرة القدم'}`;
+            document.getElementById('printSeason').textContent = academyConfig.season || '2027م';
+
+            const box = document.getElementById('publicContractContainer');
+            const clauses = academyConfig.clauses || [];
+            box.innerHTML = `<h4 class="font-black text-navyPrimary text-base">${escapeHtml(academyConfig.contractTitle)}</h4>` +
+                clauses.map(c => `<p><strong class="text-navyDark">${escapeHtml(c.title)}:</strong> ${escapeHtml(c.body)}</p>`).join('');
+
+            const stampImg = document.getElementById('publicStampImg');
+            const stampPh = document.getElementById('publicStampPlaceholder');
+            if (academyConfig.stampDataUrl) {
+                stampImg.src = academyConfig.stampDataUrl;
+                stampImg.classList.remove('hidden');
+                stampPh.classList.add('hidden');
+            } else {
+                stampImg.src = '';
+                stampImg.classList.add('hidden');
+                stampPh.classList.remove('hidden');
+            }
+        }
+
+        function updateAuthUI() {
+            const loggedOut = document.getElementById('loggedOutControls');
+            const loggedIn = document.getElementById('loggedInControls');
+            const mobileBtn = document.getElementById('mobileLoginBtn');
+            const tabPlayers = document.getElementById('tabBtnPlayers');
+            const tabSettings = document.getElementById('tabBtnSettings');
+            const tabUsers = document.getElementById('tabBtnUsers');
+            const tabBackup = document.getElementById('tabBtnBackup');
+
+            if (currentUserProfile) {
+                const isAdmin = currentUserProfile.role === 'admin';
+                loggedOut.classList.add('hidden');
+                loggedIn.classList.remove('hidden');
+                document.getElementById('currentUserName').textContent = currentUserProfile.name;
+                document.getElementById('currentUserRoleBadge').textContent = isAdmin ? 'أدمن' : 'موظف';
+                mobileBtn.innerHTML = `<i class="fa-solid fa-right-from-bracket ml-1"></i> خروج`;
+                mobileBtn.onclick = handleLogout;
+
+                tabPlayers.classList.remove('hidden');
+                tabSettings.classList.toggle('hidden', !isAdmin);
+                tabUsers.classList.toggle('hidden', !isAdmin);
+                tabBackup.classList.toggle('hidden', !isAdmin);
+            } else {
+                loggedOut.classList.remove('hidden');
+                loggedIn.classList.add('hidden');
+                mobileBtn.innerHTML = `<i class="fa-solid fa-right-to-bracket ml-1"></i> دخول الإدارة`;
+                mobileBtn.onclick = openAuthModal;
+                tabPlayers.classList.add('hidden');
+                tabSettings.classList.add('hidden');
+                tabUsers.classList.add('hidden');
+                tabBackup.classList.add('hidden');
+                switchTab('register');
+            }
+        }
+
+        window.switchTab = function (tab) {
+            if (tab === 'players' && !currentUserProfile) { openAuthModal(); return; }
+            if ((tab === 'settings' || tab === 'users') && currentUserProfile?.role !== 'admin') {
+                showToast('هذه الصفحة مخصصة للأدمن فقط.', 'error');
+                return;
+            }
+            const map = {
+                register: ['sectionRegister', 'tabBtnRegister'],
+                players: ['sectionPlayers', 'tabBtnPlayers'],
+                settings: ['sectionSettings', 'tabBtnSettings'],
+                users: ['sectionUsers', 'tabBtnUsers']
+            };
+            Object.entries(map).forEach(([k, [secId, btnId]]) => {
+                const sec = document.getElementById(secId);
+                const btn = document.getElementById(btnId);
+                const active = k === tab;
+                sec.classList.toggle('hidden', !active);
+                btn.classList.toggle('bg-white', active);
+                btn.classList.toggle('text-navyPrimary', active);
+                btn.classList.toggle('shadow', active);
+                btn.classList.toggle('text-white', !active);
+            });
+            if (tab === 'register') setTimeout(resizeSignatureCanvas, 50);
+            if (tab === 'players') loadPlayers();
+            if (tab === 'settings') populateSettingsForm();
+            if (tab === 'users') loadUsers();
+        };
+
+        window.openAuthModal = () => {
+            document.getElementById('authErrorMsg').classList.add('hidden');
+            document.getElementById('authModal').classList.remove('hidden');
+        };
+        window.closeAuthModal = () => document.getElementById('authModal').classList.add('hidden');
+
+        document.getElementById('authForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('authUsername').value.trim();
+            const password = document.getElementById('authPassword').value;
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                const err = document.getElementById('authErrorMsg');
+                err.textContent = data.message || 'بيانات الدخول غير صحيحة';
+                err.classList.remove('hidden');
+                return;
+            }
+            currentUserProfile = data.user;
+            sessionStorage.setItem('t7_user', JSON.stringify(currentUserProfile));
+            closeAuthModal();
+            updateAuthUI();
+            switchTab('players');
+            showToast(`مرحباً ${currentUserProfile.name}`, 'success');
+        });
+
+        window.handleLogout = function () {
+            currentUserProfile = null;
+            sessionStorage.removeItem('t7_user');
+            updateAuthUI();
+            showToast('تم تسجيل الخروج.', 'info');
+        };
+
+        async function loadSettings() {
+            const res = await fetch('/api/settings');
+            academyConfig = { ...structuredClone(DEFAULT_CONFIG), ...(await res.json()) };
+            applyConfigToPublicUI();
+        }
+
+        function populateSettingsForm() {
+            ['AcademyName', 'AcademySubtitle', 'WelcomeTitle', 'WelcomeSubtitle', 'ContractTitle', 'Season', 'FirstFee', 'MonthlyFee', 'ContractStart', 'ContractEnd'].forEach(k => {
+                const prop = k[0].toLowerCase() + k.slice(1);
+                document.getElementById('cfg' + k).value = academyConfig[prop] || '';
+            });
+            draftStampDataUrl = academyConfig.stampDataUrl || '';
+            renderAdminStampPreview();
+            draftClauses = (academyConfig.clauses || []).map(c => ({ ...c }));
+            renderClausesEditor();
+        }
+
+        function renderAdminStampPreview() {
+            const img = document.getElementById('adminStampPreview');
+            const ph = document.getElementById('adminStampPlaceholder');
+            const btn = document.getElementById('adminRemoveStampBtn');
+            if (draftStampDataUrl) {
+                img.src = draftStampDataUrl; img.classList.remove('hidden'); ph.classList.add('hidden'); btn.classList.remove('hidden');
+            } else {
+                img.src = ''; img.classList.add('hidden'); ph.classList.remove('hidden'); btn.classList.add('hidden');
+            }
+        }
+
+        window.handleAdminStampUpload = function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => { draftStampDataUrl = ev.target.result; renderAdminStampPreview(); };
+            reader.readAsDataURL(file);
+        };
+        window.removeAdminStamp = () => {
+            draftStampDataUrl = '';
+            document.getElementById('adminStampInput').value = '';
+            renderAdminStampPreview();
+        };
+
+        function renderClausesEditor() {
+            document.getElementById('clausesEditorContainer').innerHTML = draftClauses.map((c, i) => `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                    <div class="flex gap-2">
+                        <input type="text" value="${escapeHtml(c.title)}" onchange="draftClauses[${i}].title=this.value" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-sm text-navyPrimary">
+                        <button type="button" onclick="draftClauses.splice(${i},1);renderClausesEditor()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                    <textarea rows="3" onchange="draftClauses[${i}].body=this.value" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm">${escapeHtml(c.body)}</textarea>
+                </div>
+            `).join('');
+        }
+        window.addNewClause = () => { draftClauses.push({ title: 'مادة جديدة', body: '' }); renderClausesEditor(); };
+
+        window.saveAcademySettings = async function () {
+            const payload = {
+                academyName: document.getElementById('cfgAcademyName').value.trim(),
+                academySubtitle: document.getElementById('cfgAcademySubtitle').value.trim(),
+                welcomeTitle: document.getElementById('cfgWelcomeTitle').value.trim(),
+                welcomeSubtitle: document.getElementById('cfgWelcomeSubtitle').value.trim(),
+                contractTitle: document.getElementById('cfgContractTitle').value.trim(),
+                season: document.getElementById('cfgSeason').value.trim(),
+                firstFee: document.getElementById('cfgFirstFee').value.trim(),
+                monthlyFee: document.getElementById('cfgMonthlyFee').value.trim(),
+                contractStart: document.getElementById('cfgContractStart').value.trim(),
+                contractEnd: document.getElementById('cfgContractEnd').value.trim(),
+                stampDataUrl: draftStampDataUrl,
+                clauses: draftClauses
+            };
+            const res = await fetch('/api/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                await loadSettings();
+                showToast('تم حفظ الإعدادات والختم في قاعدة البيانات.', 'success');
+            } else {
+                showToast('تعذر حفظ الإعدادات.', 'error');
+            }
+        };
+
+        document.getElementById('registrationForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const agreementEl = document.querySelector('input[name="contractAgreement"]:checked');
+            const payload = {
+                reg_code: 'T7-' + Date.now().toString().slice(-6),
+                guardian_name: document.getElementById('guardianName').value.trim(),
+                guardian_phone: document.getElementById('guardianPhone').value.trim(),
+                guardian_id: document.getElementById('guardianId').value.trim(),
+                player_name: document.getElementById('playerName').value.trim(),
+                player_phone: document.getElementById('playerPhone').value.trim(),
+                player_id: document.getElementById('playerId').value.trim(),
+                address: document.getElementById('playerResidence').value.trim(),
+                dob: document.getElementById('playerDob').value,
+                reg_date: document.getElementById('registrationDate').value || new Date().toISOString().split('T')[0],
+                age: document.getElementById('playerAge').value,
+                height: document.getElementById('playerHeight').value,
+                agreement: agreementEl ? agreementEl.value : '',
+                signature: hasSignature ? canvas.toDataURL('image/png') : null
+            };
+            if (!payload.guardian_name || !payload.player_name || !payload.agreement) {
+                document.getElementById('formErrorText').textContent = 'يرجى تعبئة الحقول المطلوبة وتحديد الموافقة.';
+                document.getElementById('formErrorBox').classList.remove('hidden');
+                return;
+            }
+            const res = await fetch('/api/players', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                const out = await res.json();
+                const saved = { id: out.id, ...payload };
+                window.__lastSubmittedPlayer = saved;
+                this.reset();
+                resetFormExtras();
+                document.getElementById('modalPrintBtn').onclick = () => { closeSuccessModal(); openPrintModal(saved); };
+                document.getElementById('successModal').classList.remove('hidden');
+                showToast('تم حفظ اللاعب في قاعدة البيانات.', 'success');
+            } else {
+                showToast('حدث خطأ أثناء حفظ البيانات.', 'error');
+            }
+        });
+
+        async function loadPlayers() {
+            const res = await fetch('/api/players');
+            players = await res.json();
+            updateUIStats();
+            renderPlayersTable();
+        }
+
+        function updateUIStats() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('playersCountBadge').textContent = players.length;
+            document.getElementById('statTotal').textContent = players.length;
+            document.getElementById('statAgreed').textContent = players.filter(p => p.agreement === 'موافق').length;
+            document.getElementById('statDisagreed').textContent = players.filter(p => p.agreement === 'غير موافق').length;
+            document.getElementById('statToday').textContent = players.filter(p => p.reg_date === today).length;
+        }
+
+        window.renderPlayersTable = function () {
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            const st = document.getElementById('statusFilter').value;
+            const isAdmin = currentUserProfile?.role === 'admin';
+            const list = players.filter(p => (st === 'all' || p.agreement === st) &&
+                (!q || [p.player_name, p.guardian_name, p.guardian_phone, p.player_id].some(v => String(v || '').toLowerCase().includes(q))));
+            const tbody = document.getElementById('playersTableBody');
+            document.getElementById('emptyState').classList.toggle('hidden', list.length > 0);
+            tbody.innerHTML = list.map((p, i) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-bold text-slate-500">${i + 1}</td>
+                    <td class="py-3 px-4 font-bold">${escapeHtml(p.player_name)}</td>
+                    <td class="py-3 px-4">${escapeHtml(p.guardian_name)}</td>
+                    <td class="py-3 px-4" dir="ltr">${escapeHtml(p.guardian_phone)}</td>
+                    <td class="py-3 px-4">${escapeHtml(p.age)} سنة</td>
+                    <td class="py-3 px-4">${escapeHtml(p.height)} سم</td>
+                    <td class="py-3 px-4">${escapeHtml(p.address)}</td>
+                    <td class="py-3 px-4"><span class="px-3 py-1 rounded-full text-xs font-bold ${p.agreement === 'موافق' ? 'bg-blue-100 text-navyPrimary' : 'bg-rose-100 text-rose-700'}">${escapeHtml(p.agreement)}</span></td>
+                    <td class="py-3 px-4 text-xs">${escapeHtml(p.reg_date)}</td>
+                    <td class="py-3 px-4 text-center space-x-1 space-x-reverse whitespace-nowrap">
+                        <button onclick="openPrintModalById(${p.id})" class="px-2.5 py-1 rounded-lg bg-blue-50 text-navyPrimary text-xs font-bold">طباعة</button>
+                        ${isAdmin ? `
+                            <button onclick="openEditPlayerModal(${p.id})" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="promptDelete(${p.id})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs"><i class="fa-solid fa-trash-can"></i></button>
+                        ` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        window.openEditPlayerModal = id => {
+            const p = players.find(x => x.id === id); if (!p) return;
+            document.getElementById('editPlayerDocId').value = p.id;
+            document.getElementById('editGuardianName').value = p.guardian_name || '';
+            document.getElementById('editGuardianPhone').value = p.guardian_phone || '';
+            document.getElementById('editGuardianId').value = p.guardian_id || '';
+            document.getElementById('editPlayerName').value = p.player_name || '';
+            document.getElementById('editPlayerPhone').value = p.player_phone || '';
+            document.getElementById('editPlayerId').value = p.player_id || '';
+            document.getElementById('editResidence').value = p.address || '';
+            document.getElementById('editHeight').value = p.height || '';
+            document.getElementById('editAge').value = p.age || '';
+            document.getElementById('editAgreement').value = p.agreement || 'موافق';
+            document.getElementById('editPlayerModal').classList.remove('hidden');
+        };
+        window.closeEditPlayerModal = () => document.getElementById('editPlayerModal').classList.add('hidden');
+
+        document.getElementById('editPlayerForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const id = document.getElementById('editPlayerDocId').value;
+            const payload = {
+                guardian_name: document.getElementById('editGuardianName').value.trim(),
+                guardian_phone: document.getElementById('editGuardianPhone').value.trim(),
+                guardian_id: document.getElementById('editGuardianId').value.trim(),
+                player_name: document.getElementById('editPlayerName').value.trim(),
+                player_phone: document.getElementById('editPlayerPhone').value.trim(),
+                player_id: document.getElementById('editPlayerId').value.trim(),
+                address: document.getElementById('editResidence').value.trim(),
+                height: document.getElementById('editHeight').value,
+                age: document.getElementById('editAge').value,
+                agreement: document.getElementById('editAgreement').value
+            };
+            const res = await fetch(`/api/players/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) { closeEditPlayerModal(); await loadPlayers(); showToast('تم تحديث البيانات.', 'success'); }
+        });
+
+        window.promptDelete = id => {
+            const p = players.find(x => x.id === id); if (!p) return;
+            deleteTargetId = id;
+            document.getElementById('deletePlayerName').textContent = p.player_name;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        };
+        window.closeDeleteModal = () => { deleteTargetId = null; document.getElementById('deleteModal').classList.add('hidden'); };
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+            if (!deleteTargetId) return;
+            const res = await fetch(`/api/players/${deleteTargetId}`, { method: 'DELETE' });
+            if (res.ok) { closeDeleteModal(); await loadPlayers(); showToast('تم الحذف.', 'success'); }
+        });
+
+        window.openPrintModalById = id => { const p = players.find(x => x.id === id); if (p) openPrintModal(p); };
+        function openPrintModal(p) {
+            document.getElementById('printRegId').textContent = p.reg_code || p.id || '-';
+            document.getElementById('printRegDate').textContent = p.reg_date || '-';
+            document.getElementById('printGuardianName').textContent = p.guardian_name || '';
+            document.getElementById('printGuardianPhone').textContent = p.guardian_phone || '';
+            document.getElementById('printGuardianId').textContent = p.guardian_id || '';
+            document.getElementById('printPlayerName').textContent = p.player_name || '';
+            document.getElementById('printPlayerPhone').textContent = p.player_phone || '';
+            document.getElementById('printPlayerId').textContent = p.player_id || '';
+            document.getElementById('printResidence').textContent = p.address || '';
+            document.getElementById('printDob').textContent = p.dob || '';
+            document.getElementById('printAge').textContent = p.age || '';
+            document.getElementById('printHeight').textContent = p.height || '';
+            document.getElementById('printContractBody').innerHTML =
+                `<h3 class="text-center font-extrabold text-sm text-navyPrimary border-b pb-2 mb-2">${escapeHtml(academyConfig.contractTitle)}</h3>` +
+                (academyConfig.clauses || []).map(c => `<p><strong>${escapeHtml(c.title)}:</strong> ${escapeHtml(c.body)}</p>`).join('');
+            const badge = document.getElementById('printStatusBadge');
+            badge.textContent = p.agreement;
+            badge.className = `inline-block px-4 py-1 rounded-full font-bold text-xs ${p.agreement === 'موافق' ? 'bg-blue-100 text-navyPrimary' : 'bg-rose-100 text-rose-700'}`;
+            const sig = document.getElementById('printSignatureImg');
+            sig.src = p.signature || '';
+            sig.classList.toggle('hidden', !p.signature);
+            document.getElementById('printNoSignature').classList.toggle('hidden', !!p.signature);
+            const st = document.getElementById('printStampImg');
+            st.src = academyConfig.stampDataUrl || '';
+            st.classList.toggle('hidden', !academyConfig.stampDataUrl);
+            document.getElementById('printEmptyStamp').classList.toggle('hidden', !!academyConfig.stampDataUrl);
+            document.getElementById('printModal').classList.remove('hidden');
+        }
+        window.closePrintModal = () => document.getElementById('printModal').classList.add('hidden');
+        window.closeSuccessModal = () => document.getElementById('successModal').classList.add('hidden');
+
+        async function loadUsers() {
+            const res = await fetch('/api/users');
+            usersList = await res.json();
+            document.getElementById('usersTableBody').innerHTML = usersList.map(u => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-bold">${escapeHtml(u.name)}</td>
+                    <td class="py-3 px-4" dir="ltr">${escapeHtml(u.username)}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${u.role === 'admin' ? 'bg-blue-100 text-navyPrimary' : 'bg-slate-100 text-slate-700'}">
+                            ${u.role === 'admin' ? 'أدمن' : 'موظف'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-center space-x-2 space-x-reverse whitespace-nowrap">
+                        <button type="button" onclick="openEditUserModalById(${u.id})"
+                            class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold transition">
+                            <i class="fa-solid fa-pen ml-1"></i> تعديل
+                        </button>
+                        <select onchange="changeUserRole(${u.id}, this.value)" ${u.username === '1072072950' ? 'disabled' : ''} class="px-2 py-1 rounded-lg border text-xs">
+                            <option value="staff" ${u.role === 'staff' ? 'selected' : ''}>موظف</option>
+                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>أدمن</option>
+                        </select>
+                        ${u.username !== '1072072950' ? `<button onclick="deleteUser(${u.id})" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs"><i class="fa-solid fa-trash-can"></i></button>` : '<span class="text-xs text-slate-400">محمي</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.openEditUserModalById = function (id) {
+            const u = usersList.find(x => x.id === id);
+            if (!u) return;
+            openEditUserModal(u);
+        };
+
+        window.openEditUserModal = function (user) {
+            const modal = document.getElementById('editUserModal');
+            const errBox = document.getElementById('editUserError');
+            const roleSelect = document.getElementById('editUserRole');
+
+            document.getElementById('editUserId').value = user.id;
+            document.getElementById('editUserName').value = user.name || user.full_name || '';
+            document.getElementById('editUserUsername').value = user.username || '';
+            roleSelect.value = user.role || 'staff';
+            document.getElementById('editUserPassword').value = '';
+
+            // منع تغيير صلاحية الأدمن الرئيسي في الواجهة
+            roleSelect.disabled = (String(user.username) === '1072072950');
+
+            errBox.classList.add('hidden');
+            errBox.textContent = '';
+            modal.classList.remove('hidden');
+        };
+
+        window.closeEditUserModal = function () {
+            document.getElementById('editUserModal').classList.add('hidden');
+            document.getElementById('editUserForm').reset();
+        };
+
+        document.getElementById('editUserForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const id = document.getElementById('editUserId').value;
+            const name = document.getElementById('editUserName').value.trim();
+            const username = document.getElementById('editUserUsername').value.trim();
+            const role = document.getElementById('editUserRole').value;
+            const password = document.getElementById('editUserPassword').value;
+            const errBox = document.getElementById('editUserError');
+            const saveBtn = document.getElementById('editUserSaveBtn');
+
+            if (!name || !username) {
+                errBox.textContent = 'يرجى إدخال الاسم الكامل ورقم الهوية / اسم المستخدم.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const payload = { username, name, role };
+            if (password.trim() !== '') {
+                payload.password = password;
+            }
+
+            saveBtn.disabled = true;
+            errBox.classList.add('hidden');
+
+            try {
+                const res = await fetch(`/api/users/${encodeURIComponent(id)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.success === false) {
+                    throw new Error(data.message || 'تعذر حفظ تعديلات المستخدم');
+                }
+                closeEditUserModal();
+                await loadUsers();
+                showToast('تم تحديث بيانات المستخدم بنجاح.', 'success');
+            } catch (err) {
+                errBox.textContent = err.message;
+                errBox.classList.remove('hidden');
+            } finally {
+                saveBtn.disabled = false;
+            }
+        });
+
+        window.changeUserRole = async (id, role) => {
+            const res = await fetch(`/api/users/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) });
+            if (res.ok) {
+                showToast('تم تحديث الصلاحية.', 'success');
+                await loadUsers();
+            } else {
+                const d = await res.json().catch(() => ({}));
+                showToast(d.message || 'تعذر تحديث الصلاحية', 'error');
+            }
+        };
+        window.deleteUser = async id => {
+            const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                await loadUsers();
+                showToast('تم حذف المستخدم.', 'success');
+            } else {
+                const d = await res.json().catch(() => ({}));
+                showToast(d.message || 'تعذر حذف المستخدم', 'error');
+            }
+        };
+
+        document.getElementById('addUserForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const payload = {
+                name: document.getElementById('newUserName').value.trim(),
+                username: document.getElementById('newUserUsername').value.trim(),
+                password: document.getElementById('newUserPassword').value,
+                role: document.getElementById('newUserRole').value
+            };
+            const res = await fetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const d = await res.json();
+            if (res.ok && d.success) { e.target.reset(); await loadUsers(); showToast('تمت إضافة المستخدم.', 'success'); }
+            else showToast(d.message || 'تعذر الإضافة', 'error');
+        });
+
+        window.exportToCSV = function () {
+            const headers = ['اللاعب', 'هوية اللاعب', 'جوال اللاعب', 'ولي الأمر', 'جوال ولي الأمر', 'السكن', 'العمر', 'الطول', 'الموافقة', 'التاريخ'];
+            const rows = players.map(p => [p.player_name, p.player_id, p.player_phone, p.guardian_name, p.guardian_phone, p.address, p.age, p.height, p.agreement, p.reg_date]);
+            const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            a.download = 't7_players.csv';
+            a.click();
+        };
+
+        document.getElementById('playerDob').addEventListener('change', function () {
+            if (!this.value) return;
+            const dob = new Date(this.value), now = new Date();
+            let age = now.getFullYear() - dob.getFullYear();
+            if (now.getMonth() - dob.getMonth() < 0 || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) age--;
+            if (age >= 0) document.getElementById('playerAge').value = age;
+        });
+
+        function resizeSignatureCanvas() {
+            const r = canvas.getBoundingClientRect();
+            if (!r.width) return;
+            canvas.width = r.width;
+            canvas.height = r.height;
+            ctx.strokeStyle = '#001A72';
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+        }
+        window.addEventListener('resize', resizeSignatureCanvas);
+        const pos = e => {
+            const r = canvas.getBoundingClientRect();
+            const t = e.touches?.[0] || e;
+            return { x: t.clientX - r.left, y: t.clientY - r.top };
+        };
+        canvas.addEventListener('mousedown', e => { isDrawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+        canvas.addEventListener('mousemove', e => { if (!isDrawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasSignature = true; });
+        window.addEventListener('mouseup', () => isDrawing = false);
+        canvas.addEventListener('touchstart', e => { e.preventDefault(); isDrawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: false });
+        canvas.addEventListener('touchmove', e => { e.preventDefault(); if (!isDrawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasSignature = true; }, { passive: false });
+        window.addEventListener('touchend', () => isDrawing = false);
+        window.clearSignature = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); hasSignature = false; };
+        window.resetFormExtras = () => {
+            clearSignature();
+            document.getElementById('registrationDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('formErrorBox').classList.add('hidden');
+        };
+
+        (async function init() {
+            document.getElementById('registrationDate').value = new Date().toISOString().split('T')[0];
+            resizeSignatureCanvas();
+            await loadSettings();
+            const saved = sessionStorage.getItem('t7_user');
+            if (saved) {
+                currentUserProfile = JSON.parse(saved);
+                updateAuthUI();
+                switchTab('players');
+            }
+        })();
+    </script>
+</body>
+</html>
