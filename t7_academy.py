@@ -1,11 +1,3 @@
-import os
-import sys
-import json
-import sqlite3
-import webbrowser
-from threading import Timer
-from flask import Flask, render_template, request, jsonify, send_file
-from werkzeug.security import generate_password_hash, check_password_hash
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = os.path.dirname(sys.executable)
